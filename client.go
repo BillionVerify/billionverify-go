@@ -24,7 +24,7 @@ const (
 	defaultBaseURL = "https://api.billionverify.com"
 	defaultTimeout = 30 * time.Second
 	defaultRetries = 3
-	userAgent      = "billionverify-go/1.1.0"
+	userAgent      = "billionverify-go/1.2.0"
 
 	// DefaultWebhookTolerance is the largest accepted age of a webhook delivery.
 	DefaultWebhookTolerance = 300 * time.Second
