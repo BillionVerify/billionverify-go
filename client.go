@@ -497,18 +497,20 @@ func (c *Client) UploadFileReader(ctx context.Context, reader io.Reader, filenam
 }
 
 // GetFileJobStatus gets the status of a file verification job. With opts.Timeout
-// (1-300 seconds) the server holds the request until the job ends or the time is up.
+// (1-90 seconds; larger values are sent as 90) the server holds the request until the
+// job is completed, completed_with_warning, failed, cancelled or paused, or the time
+// is up, and returns the same full status either way.
 func (c *Client) GetFileJobStatus(ctx context.Context, jobID string, opts *FileJobStatusOptions) (*FileJobResponse, error) {
 	query := url.Values{}
 	spec := requestSpec{method: http.MethodGet, auth: true}
 	if opts != nil {
 		if opts.Timeout < 0 {
-			return nil, NewValidationError("Timeout must be between 0 and 300 seconds", "")
+			return nil, NewValidationError("Timeout must be between 0 and 90 seconds", "")
 		}
 		if opts.Timeout > 0 {
 			timeout := opts.Timeout
-			if timeout > 300 {
-				timeout = 300
+			if timeout > 90 {
+				timeout = 90
 			}
 			query.Set("timeout", strconv.Itoa(timeout))
 			// the server may hold the request for the whole time
@@ -782,6 +784,28 @@ func (c *Client) CreateDomainSearchBatchReader(ctx context.Context, reader io.Re
 	}
 	var result DomainSearchBatchCreated
 	if err := c.uploadMultipart(ctx, "/v1/domain/search/batch", reader, filename, fields, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ListFileJobs returns one page of file jobs, newest first. Pass NextCursor as
+// Cursor while HasMore is true.
+func (c *Client) ListFileJobs(ctx context.Context, opts *ListFileJobsOptions) (*FileJobPage, error) {
+	query := url.Values{}
+	if opts != nil {
+		if opts.Limit > 0 {
+			query.Set("limit", strconv.Itoa(opts.Limit))
+		}
+		if opts.Status != "" {
+			query.Set("status", string(opts.Status))
+		}
+		if opts.Cursor != "" {
+			query.Set("cursor", opts.Cursor)
+		}
+	}
+	var result FileJobPage
+	if err := c.get(ctx, "/v1/verify/file", query, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil

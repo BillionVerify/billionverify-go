@@ -126,14 +126,27 @@ fmt.Printf("Task ID: %s\n", job.TaskID)
 fmt.Printf("Status: %s\n", job.Status)
 fmt.Printf("File Name: %s\n", job.FileName)
 
-// Get job status with optional long-polling (timeout in seconds, max 300)
+// Get job status with optional long-polling (timeout in seconds, max 90). The server
+// returns as soon as the job is completed, completed_with_warning, failed, cancelled or paused.
 status, err := client.GetFileJobStatus(context.Background(), job.TaskID, &billionverify.FileJobStatusOptions{
-    Timeout: 60, // Wait up to 60 seconds for status change
+    Timeout: 60, // Wait up to 60 seconds
 })
 if err != nil {
     log.Fatal(err)
 }
-fmt.Printf("Progress: %d%%\n", status.Progress)
+fmt.Printf("%s: %d%%\n", status.FileName, status.Progress)
+
+// List jobs, newest first (one page; pass NextCursor as Cursor while HasMore)
+page, err := client.ListFileJobs(context.Background(), &billionverify.ListFileJobsOptions{
+    Limit:  20,
+    Status: billionverify.JobStatusCompleted,
+})
+if err != nil {
+    log.Fatal(err)
+}
+for _, j := range page.Items {
+    fmt.Println(j.TaskID, j.FileName, j.Status)
+}
 
 // Wait for completion (polling)
 completed, err := client.WaitForFileJobCompletion(
@@ -253,7 +266,7 @@ fmt.Printf("Account ID: %s\n", credits.AccountID)
 
 ## Webhooks
 
-Webhook events: `file.completed`, `file.failed`
+Webhook events: `file.completed`, `file.failed`, `domain_search.completed` (a domain search ended; `data.status` is `completed`, `completed_with_warning` or `failed`) and `domain_search.batch_completed` (a batch domain search ended, same statuses). Every delivery carries an `X-Webhook-Delivery-ID` header; failed deliveries are retried, so handle the same ID arriving more than once.
 
 ```go
 // Create a webhook
@@ -262,6 +275,8 @@ webhook, err := client.CreateWebhook(context.Background(), billionverify.Webhook
     Events: []billionverify.WebhookEvent{
         billionverify.EventFileCompleted, // "file.completed"
         billionverify.EventFileFailed,    // "file.failed"
+        billionverify.EventDomainSearchCompleted,      // "domain_search.completed"
+        billionverify.EventDomainSearchBatchCompleted, // "domain_search.batch_completed"
     },
 })
 if err != nil {
@@ -309,6 +324,10 @@ func webhookHandler(w http.ResponseWriter, r *http.Request) {
         // Handle file.completed event
     case billionverify.EventFileFailed:
         // Handle file.failed event
+    case billionverify.EventDomainSearchCompleted:
+        // payload.Data["search_id"], payload.Data["status"]
+    case billionverify.EventDomainSearchBatchCompleted:
+        // payload.Data["batch_id"], payload.Data["status"]
     }
 
     w.WriteHeader(http.StatusOK)
@@ -394,8 +413,10 @@ status.Status.IsSettled() // ended (completed, completed_with_warning, failed, c
 ## Webhook Event Constants
 
 ```go
-billionverify.EventFileCompleted // "file.completed"
-billionverify.EventFileFailed    // "file.failed"
+billionverify.EventFileCompleted              // "file.completed"
+billionverify.EventFileFailed                 // "file.failed"
+billionverify.EventDomainSearchCompleted      // "domain_search.completed"
+billionverify.EventDomainSearchBatchCompleted // "domain_search.batch_completed"
 ```
 
 ## Examples

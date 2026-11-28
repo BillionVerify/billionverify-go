@@ -250,8 +250,28 @@ func TestFileJobStatusLongPollingAndLimits(t *testing.T) {
 	if _, err := c.GetFileJobStatus(ctx, "j", &FileJobStatusOptions{Timeout: -1}); err == nil {
 		t.Error("negative timeout must be rejected")
 	}
-	if _, err := c.GetFileJobStatus(ctx, "j", &FileJobStatusOptions{Timeout: 999}); err != nil || (*reqs)[1].query != "timeout=300" {
-		t.Errorf("timeout above 300 is clamped: %v %q", err, (*reqs)[1].query)
+	if _, err := c.GetFileJobStatus(ctx, "j", &FileJobStatusOptions{Timeout: 999}); err != nil || (*reqs)[1].query != "timeout=90" {
+		t.Errorf("timeout above 90 is clamped: %v %q", err, (*reqs)[1].query)
+	}
+}
+
+func TestListFileJobs(t *testing.T) {
+	c, reqs, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request, rec recorded) {
+		ok(w, `{"items":[{"task_id":"j1","status":"completed","file_name":"emails.csv","valid_emails":8,"result_download_available":true}],"has_more":true,"next_cursor":"c2"}`)
+	})
+	ctx := context.Background()
+	page, err := c.ListFileJobs(ctx, &ListFileJobsOptions{Limit: 5, Status: JobStatusCompleted, Cursor: "c1"})
+	if err != nil || !page.HasMore || page.NextCursor != "c2" || len(page.Items) != 1 {
+		t.Fatalf("%+v %v", page, err)
+	}
+	if it := page.Items[0]; it.TaskID != "j1" || it.FileName != "emails.csv" || it.ValidEmails != 8 || !it.ResultDownloadAvailable {
+		t.Errorf("item: %+v", it)
+	}
+	if (*reqs)[0].path != "/v1/verify/file" || (*reqs)[0].query != "cursor=c1&limit=5&status=completed" {
+		t.Errorf("request: %s?%s", (*reqs)[0].path, (*reqs)[0].query)
+	}
+	if _, err := c.ListFileJobs(ctx, nil); err != nil || (*reqs)[1].query != "" {
+		t.Errorf("no options: %v %q", err, (*reqs)[1].query)
 	}
 }
 

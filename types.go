@@ -50,6 +50,12 @@ type WebhookEvent string
 const (
 	EventFileCompleted WebhookEvent = "file.completed"
 	EventFileFailed    WebhookEvent = "file.failed"
+	// EventDomainSearchCompleted is sent when a domain search ends (completed,
+	// completed_with_warning or failed; data.status tells them apart).
+	EventDomainSearchCompleted WebhookEvent = "domain_search.completed"
+	// EventDomainSearchBatchCompleted is sent when a batch domain search ends
+	// (completed, completed_with_warning or failed).
+	EventDomainSearchBatchCompleted WebhookEvent = "domain_search.batch_completed"
 )
 
 // VerifyOptions contains options for single email verification.
@@ -232,7 +238,7 @@ type FileUploadResponse struct {
 
 // FileJobStatusOptions contains options for getting file job status.
 type FileJobStatusOptions struct {
-	Timeout int `json:"timeout,omitempty"` // Long-polling timeout in seconds (0-300)
+	Timeout int `json:"timeout,omitempty"` // Long-polling timeout in seconds (0-90)
 }
 
 // FileJobResponse is the status of a file verification job.
@@ -497,6 +503,42 @@ type DomainSearchBatchStatus struct {
 	MaxPages       int                       `json:"max_pages,omitempty"`
 	Progress       DomainSearchBatchProgress `json:"progress"`
 	CreditsCharged int                       `json:"credits_charged"`
+}
+
+// ListFileJobsOptions filters and pages the list of file jobs.
+type ListFileJobsOptions struct {
+	Limit  int       // 1-100 (0 uses the server default of 20)
+	Status JobStatus // only jobs in this status
+	Cursor string    // the NextCursor of the previous page
+}
+
+// FileJobListItem is one job in GET /v1/verify/file, a subset of FileJobResponse.
+type FileJobListItem struct {
+	TaskID                  string    `json:"task_id"`
+	Status                  JobStatus `json:"status"`
+	FileName                string    `json:"file_name,omitempty"`
+	Progress                int       `json:"progress"`
+	TotalEmails             int       `json:"total_emails"`
+	ProcessedEmails         int       `json:"processed_emails"`
+	ValidEmails             int       `json:"valid_emails"`
+	InvalidEmails           int       `json:"invalid_emails"`
+	RoleEmails              int       `json:"role_emails"`
+	CatchallEmails          int       `json:"catchall_emails"`
+	UnknownEmails           int       `json:"unknown_emails"`
+	RiskyEmails             int       `json:"risky_emails"`
+	DisposableEmails        int       `json:"disposable_emails"`
+	StartedAt               string    `json:"started_at,omitempty"`
+	CompletedAt             string    `json:"completed_at,omitempty"`
+	ErrorMessage            string    `json:"error_message,omitempty"`
+	ResultDownloadAvailable bool      `json:"result_download_available"`
+	DownloadURL             string    `json:"download_url,omitempty"`
+}
+
+// FileJobPage is one page of file jobs, newest first.
+type FileJobPage struct {
+	Items      []FileJobListItem `json:"items"`
+	HasMore    bool              `json:"has_more"`
+	NextCursor string            `json:"next_cursor,omitempty"`
 }
 
 // ListDomainSearchBatchesOptions filters and pages the list of batches.

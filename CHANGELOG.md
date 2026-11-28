@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New `ListFileJobs` for `GET /v1/verify/file`: one page of file jobs, newest first (`FileJobPage` with `FileJobListItem` items, `HasMore`, `NextCursor`), filtered by `Status` and paged by `Cursor`.
+- `GetFileJobStatus` long-polls for 0-90 seconds (was 0-300); larger values are sent as 90. The server returns as soon as the job is completed, completed_with_warning, failed, cancelled or paused, with the same full status.
+- New webhook event constants `EventDomainSearchCompleted` and `EventDomainSearchBatchCompleted`.
+
 ## 1.1.0
 
 - Requests authenticate with the `BV-API-KEY` header (the API's recommended name) instead of `EV-API-KEY`.
