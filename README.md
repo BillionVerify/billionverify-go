@@ -4,6 +4,8 @@ Official BillionVerify Go SDK for email verification.
 
 **Documentation:** https://billionverify.com/docs
 
+Need to check a list without writing code? The free [BillionVerify Email Checker](https://billionverify.com/email-checker) checks lists of up to 1,000 addresses: it tests format, domain mail records, disposable domains and role names. No sign-up or credit card needed.
+
 ## Installation
 
 ```bash
@@ -426,6 +428,11 @@ See the [examples](./examples) directory for complete working examples:
 - [Basic Usage](./examples/basic/main.go) - Single verification, batch verification, credits, health check
 - [File Upload](./examples/file_upload/main.go) - Async file verification with status polling
 - [Webhooks](./examples/webhooks/main.go) - Webhook management and signature verification
+
+## Related links
+
+- [BillionVerify Email Checker](https://billionverify.com/email-checker): free email checker to check if an email address is valid
+- [BillionVerify API documentation](https://billionverify.com/docs)
 
 ## License
 
