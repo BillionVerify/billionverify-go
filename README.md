@@ -4,7 +4,7 @@ Official BillionVerify Go SDK for email verification.
 
 **Documentation:** https://billionverify.com/docs
 
-Need to verify an email without writing code? The [BillionVerify Email Checker](https://billionverify.com/email-checker) is free and needs no sign-up: paste one address for a live SMTP mailbox and catch-all check (up to 20 a day), or paste or upload up to 1,000 addresses to screen format, domain mail records, disposable domains, role names and typos.
+Need to verify an email without writing code? The [BillionVerify Email Checker](https://billionverify.com/email-checker) is free and needs no sign-up: paste one address for a live SMTP mailbox and catch-all check (up to 20 a day), or paste or upload unlimited lists of up to 1,000 addresses each to screen format, domain mail records, disposable domains, role names and typos.
 
 ## Installation
 
